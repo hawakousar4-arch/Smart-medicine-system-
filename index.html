@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2457d6">
+<title>Smart Medicine Reminder</title>
+<style>
+:root{--blue:#2457d6;--navy:#17346f;--bg:#f3f6fc;--ink:#18243a;--muted:#64748b;--green:#15803d;--red:#b91c1c}
+*{box-sizing:border-box}body{margin:0;font-family:Arial, sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(120deg,var(--navy),var(--blue));color:white;padding:22px 16px}
+header h1{font-size:23px;margin:0 0 7px}header p{margin:0;font-size:13px;opacity:.9}
+main{max-width:900px;margin:18px auto;padding:0 13px 35px}
+.notice{background:#fff7df;border:1px solid #f3d58a;color:#76520a;padding:11px;border-radius:12px;font-size:12px;line-height:1.5;margin-bottom:14px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:14px}
+.stat,.panel,.medicine{background:white;border-radius:14px;padding:14px;box-shadow:0 3px 12px #1725540b}
+.stat b{display:block;font-size:24px;color:var(--blue)}.stat span{font-size:12px;color:var(--muted)}
+.panel{margin-bottom:14px}.panel h2{font-size:17px;margin:0 0 13px}
+form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{font-size:12px;color:var(--muted);display:block;margin-bottom:5px}
+input,select,button{font:inherit}input,select{width:100%;padding:11px;border:1px solid #d8e0ef;border-radius:9px;background:white;color:var(--ink)}
+.full{grid-column:1/-1}
+button{border:0;border-radius:9px;padding:11px 13px;background:var(--blue);color:white;font-weight:600;cursor:pointer}
+button.secondary{background:#e9efff;color:var(--navy)}button.danger{background:#fee2e2;color:var(--red)}button.small{font-size:12px;padding:8px 10px}
+.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.tabs{display:flex;gap:8px;overflow:auto;margin:12px 0}
+.tabs button{white-space:nowrap}.tabs button.active{background:var(--navy)}
+.medicine{margin-bottom:9px;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.medicine h3{font-size:15px;margin:0 0 5px}.medicine p{font-size:12px;color:var(--muted);margin:3px 0}
+.pill{display:inline-block;border-radius:20px;padding:4px 8px;font-size:11px;background:#eaf1ff;color:var(--navy)}
+.empty{text-align:center;color:var(--muted);padding:20px;font-size:13px}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:12px}
+@media(max-width:520px){.stats{gap:6px}.stat{padding:10px}.stat b{font-size:20px}form{grid-template-columns:1fr}.full{grid-column:auto}.medicine{align-items:flex-start;flex-direction:column}}
+</style>
+
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+
+</head>
+<body>
+<header>
+  <h1>💊 Smart Medicine Reminder</h1>
+  <p>Simple medicine schedule and health management dashboard</p>
+</header>
+<main>
+  <div class="notice"><b>Student project prototype:</b> This website stores demo information in this browser. Keep this page open for on-screen reminders. It is not a medical device and does not replace advice from a doctor or pharmacist.</div>
+  <section class="stats">
+    <div class="stat"><b id="totalCount">0</b><span>Medicines added</span></div>
+    <div class="stat"><b id="todayCount">0</b><span>Today's doses</span></div>
+    <div class="stat"><b id="takenCount">0</b><span>Marked taken today</span></div>
+  </section>
+  <section class="panel">
+    <h2>➕ Add a medicine</h2>
+    <form id="medicineForm">
+      <div><label for="medName">Medicine name *</label><input id="medName" required placeholder="e.g. Vitamin tablet"></div>
+      <div><label for="dose">Dose / instructions</label><input id="dose" placeholder="e.g. 1 tablet (as prescribed)"></div>
+      <div><label for="medTime">Reminder time *</label><input id="medTime" type="time" required></div>
+      <div><label for="quantity">Remaining quantity</label><input id="quantity" type="number" min="0" value="10"></div>
+      <div class="full"><label for="notes">Notes (optional)</label><input id="notes" placeholder="e.g. Follow doctor's instructions"></div>
+      <div class="full"><button type="submit">Save medicine</button></div>
+    </form>
+  </section>
+  <div class="tabs">
+    <button class="active" id="todayTab" onclick="showView('today')">Today's schedule</button>
+    <button class="secondary" id="historyTab" onclick="showView('history')">Medicine history</button>
+  </div>
+  <section id="todayView">
+    <div class="panel"><h2>📅 Today's reminders</h2><div id="medicineList" class="empty">No medicines added yet. Use the form above to add one.</div></div>
+  </section>
+  <section id="historyView" hidden>
+    <div class="panel"><h2>📋 Dose history</h2><div id="historyList" class="empty">No dose history yet.</div></div>
+  </section>
+  <section class="panel">
+    <h2>🔔 Reminder settings</h2>
+    <p style="font-size:13px;color:#64748b;line-height:1.5">Allow browser notifications if prompted. Reminders are checked while this page is open. On some phones, notifications may require the site to be hosted securely (HTTPS) and permission to be enabled.</p>
+    <button class="secondary" onclick="enableNotifications()">Enable notifications</button>
+    <span id="notifyStatus" style="font-size:12px;color:#64748b;margin-left:8px"></span>
+  </section>
+  <footer>Smart Medicine Reminder and Health Management System · IDTL student prototype</footer>
+</main>
+<script>
+const KEY='smartMedicineItemsV1', LOG='smartMedicineLogV1';
+let medicines=JSON.parse(localStorage.getItem(KEY)||'[]');
+let logs=JSON.parse(localStorage.getItem(LOG)||'[]');
+let currentView='today';
+const today=()=>new Date().toISOString().slice(0,10);
+function save(){localStorage.setItem(KEY,JSON.stringify(medicines));localStorage.setItem(LOG,JSON.stringify(logs));render()}
+function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+document.getElementById('medicineForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ medicines.push({id:Date.now(),name:document.getElementById('medName').value.trim(),dose:document.getElementById('dose').value.trim(),time:document.getElementById('medTime').value,qty:Number(document.getElementById('quantity').value||0),notes:document.getElementById('notes').value.trim()});
+ e.target.reset();document.getElementById('quantity').value=10;save();
+});
+function doseStatus(id){return logs.find(x=>x.id===id&&x.date===today())?.status||'Pending'}
+function markDose(id,status){
+ const existing=logs.findIndex(x=>x.id===id&&x.date===today());
+ const item=medicines.find(m=>m.id===id);if(!item)return;
+ const previousStatus=existing>=0?logs[existing].status:'Pending';
+ if(existing>=0)logs[existing].status=status;else logs.push({id,date:today(),name:item.name,time:item.time,status});
+ if(status==='Taken' && previousStatus!=='Taken' && item.qty>0)item.qty--;
+ save();
+}
+function deleteMedicine(id){if(confirm('Delete this medicine entry?')){medicines=medicines.filter(m=>m.id!==id);save()}}
+function render(){
+ document.getElementById('totalCount').textContent=medicines.length;
+ document.getElementById('todayCount').textContent=medicines.length;
+ document.getElementById('takenCount').textContent=logs.filter(x=>x.date===today()&&x.status==='Taken').length;
+ const list=document.getElementById('medicineList');
+ if(!medicines.length)list.innerHTML='<div class="empty">No medicines added yet. Use the form above to add one.</div>';
+ else list.innerHTML=medicines.slice().sort((a,b)=>a.time.localeCompare(b.time)).map(m=>{
+ const st=doseStatus(m.id);
+ return `<div class="medicine"><div><h3>${escapeHtml(m.name)} <span class="pill">${escapeHtml(st)}</span></h3><p>⏰ ${escapeHtml(m.time)} · ${escapeHtml(m.dose||'No dose details')}</p><p>Quantity: ${m.qty} · ${escapeHtml(m.notes||'')}</p></div><div class="actions"><button class="small" onclick="markDose(${m.id},'Taken')">Mark taken</button><button class="small secondary" onclick="markDose(${m.id},'Missed')">Mark missed</button><button class="small danger" onclick="deleteMedicine(${m.id})">Delete</button></div></div>`;
+ }).join('');
+ const hist=document.getElementById('historyList');
+ const todays=logs.slice().sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
+ hist.innerHTML=todays.length?todays.map(x=>`<div class="medicine"><div><h3>${escapeHtml(x.name)}</h3><p>${escapeHtml(x.date)} · ${escapeHtml(x.time)}</p></div><span class="pill">${escapeHtml(x.status)}</span></div>`).join(''):'<div class="empty">No dose history yet. Mark a dose as taken or missed.</div>';
+}
+function showView(view){
+ currentView=view;document.getElementById('todayView').hidden=view!=='today';document.getElementById('historyView').hidden=view!=='history';
+ document.getElementById('todayTab').className=view==='today'?'active':'secondary';
+ document.getElementById('historyTab').className=view==='history'?'active':'secondary';
+}
+async function enableNotifications(){
+ if(!('Notification'in window)){document.getElementById('notifyStatus').textContent='Notifications not supported in this browser.';return}
+ const p=await Notification.requestPermission();
+ document.getElementById('notifyStatus').textContent=p==='granted'?'Notifications enabled. Keep this page open.':'Permission not granted.';
+}
+const alerted=new Set();
+function checkReminders(){
+ const now=new Date(),date=today(),time=now.toTimeString().slice(0,5);
+ medicines.forEach(m=>{
+ const key=date+'-'+m.id+'-'+time;
+ if(m.time===time&&!alerted.has(key)&&doseStatus(m.id)==='Pending'){
+ alerted.add(key);
+ const msg='It is time for '+m.name+' ('+(m.dose||'check your prescribed instructions')+').';
+ alert(msg);
+ if('Notification'in window&&Notification.permission==='granted')new Notification('Medicine reminder',{body:msg});
+ }
+ });
+}
+render();setInterval(checkReminders,15000);
+</script>
+
+<script>
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js").catch(err => console.log("Service worker registration failed:", err));
+  });
+}
+</script>
+
+</body>
+</html>
